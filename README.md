@@ -56,15 +56,11 @@ Responsibilities:
 Start here:
 
 - [PROJECT.md](PROJECT.md) - short project entry point
-- [docs/architecture/mcp-apps-design.md](docs/architecture/mcp-apps-design.md) - detailed product and architecture notes
-- [docs/architecture/tech-stack.md](docs/architecture/tech-stack.md) - selected MVP technology stack
-- [docs/architecture/distribution.md](docs/architecture/distribution.md) - sharing and distribution strategy
-- [docs/architecture/dynamic-workers.md](docs/architecture/dynamic-workers.md) - future AI-generated UI sandbox strategy
-- [docs/architecture/nuxt-directory-structure.md](docs/architecture/nuxt-directory-structure.md) - Nuxt app and package directory guidance
-- [docs/architecture/render-lifecycle.md](docs/architecture/render-lifecycle.md) - render flow and storage states
-- [docs/architecture/security.md](docs/architecture/security.md) - security and data handling notes
-- [docs/specs/mcp-tools.md](docs/specs/mcp-tools.md) - initial MCP tool contracts
-- [docs/specs/templates.md](docs/specs/templates.md) - initial template data contracts
+- [docs/project-core/README.md](docs/project-core/README.md) - shared core design docs
+- [docs/bar-chart-race/README.md](docs/bar-chart-race/README.md) - demo-specific docs
+- [docs/project-core/architecture/](docs/project-core/architecture/) - architecture notes
+- [docs/project-core/specs/](docs/project-core/specs/) - MCP tool and template specs
+- [docs/project-core/architecture/dynamic-workers.md](docs/project-core/architecture/dynamic-workers.md) - future AI-generated UI sandbox strategy
 - [docs/conventions/style-conventions.md](docs/conventions/style-conventions.md) - style value ownership conventions
 - [docs/conventions/ui-component-guidelines.md](docs/conventions/ui-component-guidelines.md) - Nuxt/Vue component guidelines
 - [docs/conventions/branch-conventions.md](docs/conventions/branch-conventions.md) - branch naming conventions

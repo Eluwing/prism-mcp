@@ -27,7 +27,7 @@ Design render outputs with both:
 - `describe_template`
 - `render_graphic`
 
-Tool contract lives in `docs/specs/mcp-tools.md`.
+Tool contract lives in `docs/project-core/specs/mcp-tools.md`.
 
 ## MVP Templates
 
@@ -35,7 +35,7 @@ Tool contract lives in `docs/specs/mcp-tools.md`.
 - `bar_chart_report`
 - `executive_summary_dashboard`
 
-Template contract lives in `docs/specs/templates.md`.
+Template contract lives in `docs/project-core/specs/templates.md`.
 
 `executive_summary_dashboard` v1 is intentionally narrow:
 
@@ -68,6 +68,10 @@ packages/
 - Local filesystem render store
 - Playwright for PNG/PDF export
 - Vitest
+
+Shared project docs live under `docs/project-core/`.
+Demo-specific docs for the bar chart race prototype live under `docs/bar-chart-race/`.
+For the current demo, also read `docs/bar-chart-race/README.md`.
 
 ## Distribution Direction
 
@@ -126,15 +130,16 @@ Dynamic Workers are not needed just to make async rendering work.
 
 ## Key Docs
 
-- `docs/architecture/mcp-apps-design.md`
-- `docs/architecture/tech-stack.md`
-- `docs/architecture/distribution.md`
-- `docs/architecture/dynamic-workers.md`
-- `docs/architecture/nuxt-directory-structure.md`
-- `docs/architecture/render-lifecycle.md`
-- `docs/architecture/security.md`
-- `docs/specs/mcp-tools.md`
-- `docs/specs/templates.md`
+- `docs/project-core/README.md`
+- `docs/project-core/architecture/mcp-apps-design.md`
+- `docs/project-core/architecture/tech-stack.md`
+- `docs/project-core/architecture/distribution.md`
+- `docs/project-core/architecture/dynamic-workers.md`
+- `docs/project-core/architecture/nuxt-directory-structure.md`
+- `docs/project-core/architecture/render-lifecycle.md`
+- `docs/project-core/architecture/security.md`
+- `docs/project-core/specs/mcp-tools.md`
+- `docs/project-core/specs/templates.md`
 - `docs/conventions/style-conventions.md`
 - `docs/conventions/ui-component-guidelines.md`
 - `docs/conventions/branch-conventions.md`
