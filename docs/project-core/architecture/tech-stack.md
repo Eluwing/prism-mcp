@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use Nuxt as the web foundation and build the rest of the MVP around TypeScript, official MCP packages, strict schemas, interactive charts, local storage, and browser-based export.
+Use Nuxt as the web foundation and build the rest of the MVP around TypeScript, official MCP packages, strict schemas, a Claude-visible preview surface, local storage, and browser-based export designed for later media expansion.
 
 ## Recommended MVP Stack
 
@@ -35,6 +35,7 @@ Storage:
 
 Export:
   Playwright for PNG/PDF
+  FFmpeg later for MP4
 
 Testing:
   Vitest
@@ -100,9 +101,13 @@ Start with local storage:
 
 Move to SQLite, S3, R2, or another object store only when search, persistence, sharing, or cleanup requirements justify it.
 
-### Playwright Export
+### Preview-First Export Pipeline
 
-PNG and PDF export should use Playwright by rendering the same preview page that users see and capturing it. This keeps browser preview, MCP Apps UI, and exports aligned.
+The browser preview should be the source of truth.
+
+PNG and PDF export should later use Playwright by rendering the same preview page that users see and capturing it. This keeps browser preview, MCP Apps UI, and exports aligned.
+
+MP4 is not part of the MVP. If added later, it should be produced from the same preview timeline or frame pipeline rather than from a separate rendering path.
 
 ## Planned Package Responsibilities
 
@@ -125,6 +130,7 @@ packages/
     template gallery
     render pages
     shared Vue visual components
+    export-ready preview surfaces
 ```
 
 ## Future Options
@@ -135,6 +141,7 @@ Consider later:
 - SQLite for local render indexing
 - S3/R2 for hosted render storage
 - Satori/Resvg for SVG-oriented exports
+- FFmpeg for MP4 export pipelines
 - Turborepo for build orchestration
 - Storybook or Ladle for visual template development
 - Cloudflare Dynamic Workers for AI-generated UI sandboxing
