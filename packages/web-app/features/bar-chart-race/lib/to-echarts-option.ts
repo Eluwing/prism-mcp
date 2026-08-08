@@ -3,7 +3,7 @@ import type {
   BarChartRaceFrame,
   BarChartRaceFrameItem,
   BarChartRaceInput
-} from "/Users/eluwing/Desktop/react/mcp/prism-mcp/packages/graphic-core/src/index";
+} from "../../../../graphic-core/src";
 
 export const resolveBarChartRaceFrame = (
   input: BarChartRaceInput,

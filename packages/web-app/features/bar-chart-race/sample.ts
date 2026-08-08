@@ -1,7 +1,7 @@
 import type {
   BarChartRaceFrameItem,
   BarChartRaceInput
-} from "/Users/eluwing/Desktop/react/mcp/prism-mcp/packages/graphic-core/src/index";
+} from "../../../graphic-core/src";
 
 type AppDownloadSeries = {
   label: string;

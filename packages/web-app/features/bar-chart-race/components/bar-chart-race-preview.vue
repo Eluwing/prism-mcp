@@ -26,7 +26,7 @@ const chart = ref<EChartsType | null>(null);
 const isChartReady = ref(false);
 
 let playbackFrame: number | null = null;
-let playbackTimer: ReturnType<typeof window.setInterval> | null = null;
+let playbackTimer: number | null = null;
 let transitionStartMs = 0;
 let transitionFromFrame: BarChartRaceFrame | null = null;
 let transitionToFrame: BarChartRaceFrame | null = null;
