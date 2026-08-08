@@ -14,7 +14,8 @@ const props = defineProps<{
 }>();
 
 const playbackMs = 3000;
-const updateDurationMs = playbackMs;
+const chartUpdateIntervalMs = 1000 / 30;
+const chartUpdateDurationMs = 100;
 
 const frameCount = computed(() => props.input.frames.length);
 const currentFrameIndex = defineModel<number>("frameIndex", { default: 0 });
@@ -29,6 +30,7 @@ let playbackTimer: ReturnType<typeof window.setInterval> | null = null;
 let transitionStartMs = 0;
 let transitionFromFrame: BarChartRaceFrame | null = null;
 let transitionToFrame: BarChartRaceFrame | null = null;
+let lastChartUpdateMs = 0;
 let isAutoAdvancing = false;
 let resizeObserver: ResizeObserver | null = null;
 let initFrame: number | null = null;
@@ -43,16 +45,7 @@ const currentFrameMaxValue = computed(
   () => Math.max(...rankedItems.value.map((entry) => entry.value), 1)
 );
 
-const overlayItems = computed(() =>
-  rankedItems.value.map((item, index) => ({
-    ...item,
-    formattedValue: `${Math.round(item.value).toLocaleString()} ${props.input.unit ?? ""}`.trim(),
-    leftPercent: Math.min(92, Math.max(8, (item.value / currentFrameMaxValue.value) * 84)),
-    topPercent: ((index + 0.5) / Math.max(props.input.topN, 1)) * 100
-  }))
-);
-
-const renderChart = (frame = displayFrame.value, durationMs = updateDurationMs) => {
+const renderChart = (frame = displayFrame.value, durationMs = 0) => {
   if (!chart.value) {
     return;
   }
@@ -68,7 +61,6 @@ const renderChart = (frame = displayFrame.value, durationMs = updateDurationMs) 
       notMerge: false
     }
   );
-  chart.value.resize();
   isChartReady.value = true;
 };
 
@@ -82,6 +74,11 @@ const animateCounter = (now: number) => {
   const frame = interpolateBarChartRaceFrame(transitionFromFrame, transitionToFrame, progress);
 
   displayFrame.value = frame;
+
+  if (progress >= 1 || now - lastChartUpdateMs >= chartUpdateIntervalMs) {
+    renderChart(frame, chartUpdateDurationMs);
+    lastChartUpdateMs = now;
+  }
 
   if (progress >= 1) {
     displayFrame.value = transitionToFrame;
@@ -101,6 +98,7 @@ const startCounter = (fromFrame: BarChartRaceFrame, toFrame: BarChartRaceFrame) 
   transitionFromFrame = fromFrame;
   transitionToFrame = toFrame;
   transitionStartMs = performance.now();
+  lastChartUpdateMs = 0;
   playbackFrame = window.requestAnimationFrame(animateCounter);
 };
 
@@ -109,14 +107,20 @@ const advancePlaybackFrame = () => {
     return;
   }
 
+  if (currentFrameIndex.value >= frameCount.value - 1) {
+    stopPlayback();
+    isPlaying.value = false;
+    currentFrameIndex.value = 0;
+    return;
+  }
+
   const fromFrame = displayFrame.value;
-  const nextFrameIndex = (currentFrameIndex.value + 1) % frameCount.value;
+  const nextFrameIndex = currentFrameIndex.value + 1;
   const targetFrame = resolveBarChartRaceFrame(props.input, nextFrameIndex);
 
   isAutoAdvancing = true;
   currentFrameIndex.value = nextFrameIndex;
   isAutoAdvancing = false;
-  renderChart(targetFrame, updateDurationMs);
   startCounter(fromFrame, targetFrame);
 };
 
@@ -142,6 +146,7 @@ const stopPlayback = () => {
   transitionFromFrame = null;
   transitionToFrame = null;
   transitionStartMs = 0;
+  lastChartUpdateMs = 0;
 };
 
 const togglePlayback = () => {
@@ -151,14 +156,6 @@ const togglePlayback = () => {
 const resetPreview = () => {
   stopPlayback();
   currentFrameIndex.value = 0;
-  if (isPlaying.value) {
-    startPlayback();
-  }
-};
-
-const stepPreview = () => {
-  stopPlayback();
-  currentFrameIndex.value = (currentFrameIndex.value + 1) % frameCount.value;
   if (isPlaying.value) {
     startPlayback();
   }
@@ -216,7 +213,8 @@ watch(
     transitionToFrame = frame;
     transitionStartMs = 0;
     renderChart(frame, 0);
-  }
+  },
+  { flush: "sync" }
 );
 
 watch(
@@ -273,11 +271,10 @@ onBeforeUnmount(() => {
 
       <div class="text-right text-sm text-slate-400">
         <p>{{ input.timeAxis }}: {{ currentFrame.timestamp }}</p>
-        <p>{{ currentFrameIndex + 1 }} / {{ frameCount }}</p>
       </div>
     </header>
 
-    <section class="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+    <section class="flex items-center">
       <div class="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -293,49 +290,14 @@ onBeforeUnmount(() => {
         >
           Reset
         </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10"
-          @click="stepPreview"
-        >
-          Next frame
-        </button>
       </div>
-
-      <label class="flex min-w-[280px] items-center gap-3 text-sm text-slate-300">
-        <span class="shrink-0">Frame</span>
-        <input
-          v-model.number="currentFrameIndex"
-          type="range"
-          min="0"
-          :max="frameCount - 1"
-          class="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-cyan-300"
-        />
-      </label>
     </section>
 
     <section class="grid flex-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       <div class="rounded-3xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-slate-950/30">
         <ClientOnly>
-          <div class="relative w-full overflow-hidden" style="height: 544px; min-height: 544px;">
+          <div class="chart-stage">
             <div ref="chartEl" class="h-full w-full" style="height: 544px; min-height: 544px;" />
-            <div
-              class="pointer-events-none absolute bottom-[18px] left-[72px] right-[112px] top-[18px] z-20"
-              aria-hidden="true"
-            >
-              <span
-                v-for="item in overlayItems"
-                :key="item.label"
-                class="absolute whitespace-nowrap text-sm font-bold text-white drop-shadow-[0_1px_2px_rgba(2,6,23,0.85)] transition-[top,left] duration-300"
-                :style="{
-                  top: `${item.topPercent}%`,
-                  left: `${item.leftPercent}%`,
-                  transform: 'translate(8px, -50%)'
-                }"
-              >
-                {{ item.formattedValue }}
-              </span>
-            </div>
             <div
               v-if="!isChartReady"
               class="absolute inset-0 grid place-items-center text-sm text-slate-400"
@@ -349,7 +311,7 @@ onBeforeUnmount(() => {
       <aside class="rounded-3xl border border-white/10 bg-slate-900/70 p-4">
         <div class="space-y-4">
           <div>
-            <p class="text-xs uppercase text-slate-400">Current frame</p>
+            <p class="text-xs uppercase text-slate-400">{{ input.timeAxis }}</p>
             <p class="mt-1 text-lg font-semibold text-white">{{ currentFrame.timestamp }}</p>
           </div>
 
@@ -382,3 +344,14 @@ onBeforeUnmount(() => {
     </section>
   </section>
 </template>
+
+<style scoped>
+.chart-stage {
+  position: relative;
+  width: 100%;
+  height: 544px;
+  min-height: 544px;
+  overflow: hidden;
+}
+
+</style>

@@ -19,6 +19,26 @@ const formatChartValue = (value: number, unit?: string): string => {
   return unit ? `${formattedValue} ${unit}` : formattedValue;
 };
 
+const resolveLabelValue = (params: { data?: unknown; value?: unknown }): number => {
+  if (typeof params.value === "number") {
+    return params.value;
+  }
+
+  if (Array.isArray(params.value) && typeof params.value[1] === "number") {
+    return params.value[1];
+  }
+
+  if (params.data && typeof params.data === "object" && "value" in params.data) {
+    const value = params.data.value;
+
+    if (typeof value === "number") {
+      return value;
+    }
+  }
+
+  return 0;
+};
+
 const resolveStableLabels = (input: BarChartRaceInput): string[] => {
   const labels = new Set<string>();
 
@@ -134,16 +154,13 @@ export const toBarChartRaceFrameOption = (
           y: "label"
         },
         label: {
-          show: false,
+          show: true,
           position: "right",
           valueAnimation: true,
           color: isDark ? "#f8fafc" : "#0f172a",
           fontWeight: 700,
-          formatter: (params: { value?: unknown }) => {
-            const value = typeof params.value === "number" ? params.value : 0;
-
-            return formatChartValue(value, input.unit);
-          }
+          formatter: (params: { data?: unknown; value?: unknown }) =>
+            formatChartValue(resolveLabelValue(params), input.unit)
         },
         barCategoryGap: "34%",
         itemStyle: {
