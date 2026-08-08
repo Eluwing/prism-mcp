@@ -10,7 +10,13 @@ export const resolveBarChartRaceFrame = (
   frameIndex: number
 ): BarChartRaceFrame => {
   const boundedIndex = Math.min(Math.max(frameIndex, 0), input.frames.length - 1);
-  return input.frames[boundedIndex];
+  const frame = input.frames[boundedIndex];
+
+  if (!frame) {
+    throw new RangeError("Bar chart race input requires at least one frame.");
+  }
+
+  return frame;
 };
 
 const formatChartValue = (value: number, unit?: string): string => {
