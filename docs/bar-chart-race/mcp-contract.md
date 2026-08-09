@@ -148,6 +148,10 @@ Recommended error buckets:
 
 Input failures are returned by the MCP SDK as tool errors. Successful results provide the same render payload in both `structuredContent` and serialized JSON `TextContent`: the former is the primary MCP Apps path, while the latter preserves compatibility with hosts that omit structured data from UI notifications. The MCP App validates both paths before rendering and shows an error state when neither contains a valid result.
 
+The normal error view exposes an error code and user-correctable Zod validation paths without showing raw payloads or stack traces. Developer mode adds the MCP connection phase, sanitized `toolinput` and `toolresult` event summaries, fallback selection, and runtime stack traces.
+
+Developer mode is enabled automatically by the Vite development server. It can also be enabled with `?debug=1` in a browser preview or compiled into an MCPB build with `VITE_PRISM_DEBUG=true`.
+
 ## Compatibility Notes
 
 The demo should stay compatible with future export work by keeping the template schema and renderer as shared sources of truth.

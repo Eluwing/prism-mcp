@@ -7,6 +7,7 @@ import { resolveBarChartRaceFrame } from "../features/bar-chart-race/lib/to-echa
 import { barChartRaceSampleInput } from "../features/bar-chart-race/sample";
 import type { BarChartRaceFrame } from "../../graphic-core/src";
 import { bridgeState } from "./bridge";
+import DebugPanel from "./debug-panel.vue";
 
 const sampleInput = normalizeBarChartRaceInput(barChartRaceSampleInput);
 const input = computed(() =>
@@ -43,9 +44,20 @@ watch(input, (nextInput) => {
         <p v-if="input.subtitle" class="app-subtitle">{{ input.subtitle }}</p>
       </div>
 
-      <div class="app-time">
-        <span>{{ input.timeAxis }}</span>
-        <strong>{{ currentFrame.timestamp }}</strong>
+      <div class="app-header-actions">
+        <div class="app-time">
+          <span>{{ input.timeAxis }}</span>
+          <strong>{{ currentFrame.timestamp }}</strong>
+        </div>
+
+        <div class="app-controls">
+          <button type="button" @click="renderer?.togglePlayback()">
+            {{ isPlaying ? "Pause" : "Play" }}
+          </button>
+          <button type="button" class="secondary" @click="renderer?.reset()">
+            Reset
+          </button>
+        </div>
       </div>
     </header>
 
@@ -59,22 +71,27 @@ watch(input, (nextInput) => {
       />
     </section>
 
-    <footer class="app-controls">
-      <button type="button" @click="renderer?.togglePlayback()">
-        {{ isPlaying ? "Pause" : "Play" }}
-      </button>
-      <button type="button" class="secondary" @click="renderer?.reset()">
-        Reset
-      </button>
-    </footer>
   </main>
 
   <main v-else class="app-shell app-state" aria-live="polite">
     <p class="app-kicker">Prism MCP</p>
-    <h1 v-if="bridgeState.phase === 'error'">Unable to render graphic</h1>
+    <h1 v-if="bridgeState.error">{{ bridgeState.error.title }}</h1>
     <h1 v-else>Preparing preview</h1>
     <p class="app-state-message">
-      {{ bridgeState.error ?? "Waiting for chart data." }}
+      {{ bridgeState.error?.message ?? "Waiting for chart data." }}
     </p>
+
+    <div v-if="bridgeState.error" class="error-code">
+      {{ bridgeState.error.code }}
+    </div>
+
+    <ul v-if="bridgeState.error?.issues.length" class="validation-errors">
+      <li v-for="issue in bridgeState.error.issues" :key="`${issue.path}:${issue.code}`">
+        <code>{{ issue.path }}</code>
+        <span>{{ issue.message }}</span>
+      </li>
+    </ul>
   </main>
+
+  <DebugPanel />
 </template>
