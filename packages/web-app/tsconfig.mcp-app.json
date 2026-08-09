@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client"]
+  },
+  "include": [
+    "mcp-app/**/*.ts",
+    "mcp-app/**/*.vue",
+    "features/bar-chart-race/**/*.ts",
+    "features/bar-chart-race/**/*.vue",
+    "../graphic-core/src/**/*.ts",
+    "vite.mcp-app.config.ts"
+  ]
+}

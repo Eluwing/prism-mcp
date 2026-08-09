@@ -1,41 +1,17 @@
 <script setup lang="ts">
-import type { EChartsType } from "echarts";
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 
-import {
-  interpolateBarChartRaceFrame,
-  resolveBarChartRaceFrame,
-  toBarChartRaceFrameOption
-} from "../lib/to-echarts-option";
+import BarChartRaceRenderer from "./bar-chart-race-renderer.vue";
+import { resolveBarChartRaceFrame } from "../lib/to-echarts-option";
 import type { BarChartRaceFrame, BarChartRaceInput } from "../../../../graphic-core/src";
 
 const props = defineProps<{
   input: BarChartRaceInput;
 }>();
 
-const playbackMs = 3000;
-const chartUpdateIntervalMs = 1000 / 30;
-const chartUpdateDurationMs = 100;
-
-const frameCount = computed(() => props.input.frames.length);
-const currentFrameIndex = defineModel<number>("frameIndex", { default: 0 });
-const displayFrame = ref<BarChartRaceFrame>(resolveBarChartRaceFrame(props.input, 0));
+const renderer = ref<InstanceType<typeof BarChartRaceRenderer> | null>(null);
+const currentFrame = ref<BarChartRaceFrame>(resolveBarChartRaceFrame(props.input, 0));
 const isPlaying = ref(true);
-const chartEl = ref<HTMLDivElement | null>(null);
-const chart = ref<EChartsType | null>(null);
-const isChartReady = ref(false);
-
-let playbackFrame: number | null = null;
-let playbackTimer: number | null = null;
-let transitionStartMs = 0;
-let transitionFromFrame: BarChartRaceFrame | null = null;
-let transitionToFrame: BarChartRaceFrame | null = null;
-let lastChartUpdateMs = 0;
-let isAutoAdvancing = false;
-let resizeObserver: ResizeObserver | null = null;
-let initFrame: number | null = null;
-
-const currentFrame = computed(() => displayFrame.value);
 
 const rankedItems = computed(() =>
   [...currentFrame.value.items].sort((a, b) => b.value - a.value).slice(0, props.input.topN)
@@ -45,211 +21,28 @@ const currentFrameMaxValue = computed(
   () => Math.max(...rankedItems.value.map((entry) => entry.value), 1)
 );
 
-const renderChart = (frame = displayFrame.value, durationMs = 0) => {
-  if (!chart.value) {
-    return;
-  }
-
-  chart.value.setOption(
-    toBarChartRaceFrameOption(
-      props.input,
-      frame,
-      durationMs
-    ),
-    {
-      lazyUpdate: false,
-      notMerge: false
-    }
-  );
-  isChartReady.value = true;
-};
-
-const animateCounter = (now: number) => {
-  if (!isPlaying.value || !transitionFromFrame || !transitionToFrame) {
-    playbackFrame = null;
-    return;
-  }
-
-  const progress = Math.min((now - transitionStartMs) / playbackMs, 1);
-  const frame = interpolateBarChartRaceFrame(transitionFromFrame, transitionToFrame, progress);
-
-  displayFrame.value = frame;
-
-  if (progress >= 1 || now - lastChartUpdateMs >= chartUpdateIntervalMs) {
-    renderChart(frame, chartUpdateDurationMs);
-    lastChartUpdateMs = now;
-  }
-
-  if (progress >= 1) {
-    displayFrame.value = transitionToFrame;
-    transitionFromFrame = transitionToFrame;
-    playbackFrame = null;
-    return;
-  }
-
-  playbackFrame = window.requestAnimationFrame(animateCounter);
-};
-
-const startCounter = (fromFrame: BarChartRaceFrame, toFrame: BarChartRaceFrame) => {
-  if (playbackFrame !== null) {
-    window.cancelAnimationFrame(playbackFrame);
-  }
-
-  transitionFromFrame = fromFrame;
-  transitionToFrame = toFrame;
-  transitionStartMs = performance.now();
-  lastChartUpdateMs = 0;
-  playbackFrame = window.requestAnimationFrame(animateCounter);
-};
-
-const advancePlaybackFrame = () => {
-  if (frameCount.value <= 1) {
-    return;
-  }
-
-  if (currentFrameIndex.value >= frameCount.value - 1) {
-    stopPlayback();
-    isPlaying.value = false;
-    currentFrameIndex.value = 0;
-    return;
-  }
-
-  const fromFrame = displayFrame.value;
-  const nextFrameIndex = currentFrameIndex.value + 1;
-  const targetFrame = resolveBarChartRaceFrame(props.input, nextFrameIndex);
-
-  isAutoAdvancing = true;
-  currentFrameIndex.value = nextFrameIndex;
-  isAutoAdvancing = false;
-  startCounter(fromFrame, targetFrame);
-};
-
-const startPlayback = () => {
-  if (playbackTimer || frameCount.value <= 1) {
-    return;
-  }
-
-  playbackTimer = window.setInterval(advancePlaybackFrame, playbackMs);
-};
-
-const stopPlayback = () => {
-  if (playbackTimer) {
-    window.clearInterval(playbackTimer);
-    playbackTimer = null;
-  }
-
-  if (playbackFrame !== null) {
-    window.cancelAnimationFrame(playbackFrame);
-    playbackFrame = null;
-  }
-
-  transitionFromFrame = null;
-  transitionToFrame = null;
-  transitionStartMs = 0;
-  lastChartUpdateMs = 0;
-};
-
 const togglePlayback = () => {
-  isPlaying.value = !isPlaying.value;
+  renderer.value?.togglePlayback();
 };
 
 const resetPreview = () => {
-  stopPlayback();
-  currentFrameIndex.value = 0;
-  if (isPlaying.value) {
-    startPlayback();
-  }
+  renderer.value?.reset();
 };
 
-const tryInitChart = async () => {
-  if (!chartEl.value || chart.value) {
-    return;
-  }
-
-  if (chartEl.value.clientWidth <= 0 || chartEl.value.clientHeight <= 0) {
-    return;
-  }
-
-  const echarts = await import("echarts");
-  chart.value = markRaw(echarts.init(chartEl.value, undefined, { renderer: "canvas" }));
-  renderChart();
+const handleFrameChange = (frame: BarChartRaceFrame) => {
+  currentFrame.value = frame;
 };
 
-onMounted(async () => {
-  await nextTick();
-
-  resizeObserver = new ResizeObserver(() => {
-    void tryInitChart();
-    chart.value?.resize();
-  });
-
-  if (chartEl.value) {
-    resizeObserver.observe(chartEl.value);
-  }
-
-  const waitForSize = () => {
-    void tryInitChart();
-
-    if (!chart.value) {
-      initFrame = window.requestAnimationFrame(waitForSize);
-    }
-  };
-
-  initFrame = window.requestAnimationFrame(waitForSize);
-  startPlayback();
-});
+const handlePlaybackChange = (playing: boolean) => {
+  isPlaying.value = playing;
+};
 
 watch(
-  () => currentFrameIndex.value,
-  () => {
-    if (isAutoAdvancing) {
-      return;
-    }
-
-    const frame = resolveBarChartRaceFrame(props.input, currentFrameIndex.value);
-
-    displayFrame.value = frame;
-    transitionFromFrame = frame;
-    transitionToFrame = frame;
-    transitionStartMs = 0;
-    renderChart(frame, 0);
-  },
-  { flush: "sync" }
-);
-
-watch(
-  frameCount,
-  (count) => {
-    if (currentFrameIndex.value >= count) {
-      currentFrameIndex.value = Math.max(count - 1, 0);
-    }
+  () => props.input,
+  (input) => {
+    currentFrame.value = resolveBarChartRaceFrame(input, 0);
   }
 );
-
-watch(
-  isPlaying,
-  (playing) => {
-    if (playing) {
-      startPlayback();
-    } else {
-      stopPlayback();
-    }
-  }
-);
-
-onBeforeUnmount(() => {
-  stopPlayback();
-
-  if (initFrame !== null) {
-    window.cancelAnimationFrame(initFrame);
-    initFrame = null;
-  }
-
-  resizeObserver?.disconnect();
-  resizeObserver = null;
-  chart.value?.dispose();
-  chart.value = null;
-});
 </script>
 
 <template>
@@ -296,15 +89,12 @@ onBeforeUnmount(() => {
     <section class="grid flex-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
       <div class="rounded-3xl border border-white/10 bg-white/5 p-4 shadow-2xl shadow-slate-950/30">
         <ClientOnly>
-          <div class="chart-stage">
-            <div ref="chartEl" class="h-full w-full" style="height: 544px; min-height: 544px;" />
-            <div
-              v-if="!isChartReady"
-              class="absolute inset-0 grid place-items-center text-sm text-slate-400"
-            >
-              Loading chart
-            </div>
-          </div>
+          <BarChartRaceRenderer
+            ref="renderer"
+            :input="input"
+            @frame-change="handleFrameChange"
+            @playback-change="handlePlaybackChange"
+          />
         </ClientOnly>
       </div>
 
@@ -344,14 +134,3 @@ onBeforeUnmount(() => {
     </section>
   </section>
 </template>
-
-<style scoped>
-.chart-stage {
-  position: relative;
-  width: 100%;
-  height: 544px;
-  min-height: 544px;
-  overflow: hidden;
-}
-
-</style>

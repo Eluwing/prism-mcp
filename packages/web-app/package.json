@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
+    "build:mcp-app": "vite build --config vite.mcp-app.config.ts",
     "dev": "nuxt dev",
+    "dev:mcp-app": "vite --config vite.mcp-app.config.ts",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "preview:mcp-app": "vite preview --config vite.mcp-app.config.ts",
     "typecheck": "nuxt typecheck",
+    "typecheck:mcp-app": "vue-tsc -p tsconfig.mcp-app.json --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
@@ -22,7 +26,10 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "@vitejs/plugin-vue": "^6.0.8",
     "typescript": "^5.8.3",
+    "vite": "^8.2.1",
+    "vite-plugin-singlefile": "^2.3.3",
     "vitest": "^3.2.4",
     "vue-tsc": "^2.2.10"
   }
