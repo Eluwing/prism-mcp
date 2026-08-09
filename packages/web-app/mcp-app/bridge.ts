@@ -1,5 +1,7 @@
+import type { McpUiToolInputNotification } from "@modelcontextprotocol/ext-apps";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
+  BarChartRaceRenderRequestSchema,
   BarChartRaceRenderResultSchema,
   type BarChartRaceInput
 } from "../../graphic-core/src";
@@ -30,6 +32,26 @@ const resolveToolError = (result: CallToolResult): string => {
   return message?.text ?? "The graphic could not be rendered.";
 };
 
+const parseTextResult = (result: CallToolResult) => {
+  for (const content of result.content) {
+    if (content.type !== "text") {
+      continue;
+    }
+
+    try {
+      const parsedResult = BarChartRaceRenderResultSchema.safeParse(JSON.parse(content.text));
+
+      if (parsedResult.success) {
+        return parsedResult.data;
+      }
+    } catch {
+      // Text-only hosts may return a human-readable summary instead of JSON.
+    }
+  }
+
+  return null;
+};
+
 export const beginHostConnection = (): void => {
   bridgeState.phase = "connecting";
   bridgeState.input = null;
@@ -48,6 +70,21 @@ export const failHostConnection = (error: unknown): void => {
   bridgeState.error = error instanceof Error ? error.message : String(error);
 };
 
+const displayInput = (input: BarChartRaceInput): void => {
+  bridgeState.phase = "ready";
+  bridgeState.input = input;
+  bridgeState.error = null;
+  bridgeState.renderVersion += 1;
+};
+
+export const receiveToolInput = (params: McpUiToolInputNotification["params"]): void => {
+  const parsedRequest = BarChartRaceRenderRequestSchema.safeParse(params.arguments);
+
+  if (parsedRequest.success) {
+    displayInput(parsedRequest.data.data);
+  }
+};
+
 export const receiveToolResult = (result: CallToolResult): void => {
   if (result.isError) {
     bridgeState.phase = "error";
@@ -56,17 +93,19 @@ export const receiveToolResult = (result: CallToolResult): void => {
     return;
   }
 
-  const parsedResult = BarChartRaceRenderResultSchema.safeParse(result.structuredContent);
+  const structuredResult = BarChartRaceRenderResultSchema.safeParse(result.structuredContent);
+  const parsedResult = structuredResult.success ? structuredResult.data : parseTextResult(result);
 
-  if (!parsedResult.success) {
+  if (!parsedResult) {
+    if (bridgeState.input) {
+      return;
+    }
+
     bridgeState.phase = "error";
     bridgeState.input = null;
     bridgeState.error = "The render result did not contain valid bar chart race data.";
     return;
   }
 
-  bridgeState.phase = "ready";
-  bridgeState.input = parsedResult.data.data;
-  bridgeState.error = null;
-  bridgeState.renderVersion += 1;
+  displayInput(parsedResult.data);
 };

@@ -146,7 +146,7 @@ Recommended error buckets:
 - unsupported theme values
 - malformed tool results received by the MCP App
 
-Input failures are returned by the MCP SDK as tool errors. The MCP App also validates successful `structuredContent` before rendering and shows an error state when the result is malformed.
+Input failures are returned by the MCP SDK as tool errors. Successful results provide the same render payload in both `structuredContent` and serialized JSON `TextContent`: the former is the primary MCP Apps path, while the latter preserves compatibility with hosts that omit structured data from UI notifications. The MCP App validates both paths before rendering and shows an error state when neither contains a valid result.
 
 ## Compatibility Notes
 

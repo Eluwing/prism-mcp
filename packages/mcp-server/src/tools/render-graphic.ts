@@ -1,17 +1,10 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
-  BarChartRaceInputSchema,
+  BarChartRaceRenderRequestSchema,
   BarChartRaceRenderResultSchema,
   normalizeBarChartRaceInput
 } from "@prism-mcp/graphic-core";
-import { z } from "zod";
-
-const renderGraphicInputSchema = {
-  template: z.literal("bar_chart_race").default("bar_chart_race"),
-  data: BarChartRaceInputSchema,
-  output: z.literal("webpage").default("webpage")
-};
 
 export const registerRenderGraphicTool = (server: McpServer, resourceUri: string): void => {
   registerAppTool(
@@ -21,7 +14,7 @@ export const registerRenderGraphicTool = (server: McpServer, resourceUri: string
       title: "Render Graphic",
       description:
         "Validate bar chart race data and display it as an interactive MCP App preview.",
-      inputSchema: renderGraphicInputSchema,
+      inputSchema: BarChartRaceRenderRequestSchema.shape,
       outputSchema: BarChartRaceRenderResultSchema.shape,
       annotations: {
         readOnlyHint: true,
@@ -52,7 +45,7 @@ export const registerRenderGraphicTool = (server: McpServer, resourceUri: string
         content: [
           {
             type: "text",
-            text: `Rendered ${result.title} as an interactive bar chart race.`
+            text: JSON.stringify(result)
           }
         ],
         structuredContent: result

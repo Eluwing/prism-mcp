@@ -6,6 +6,7 @@ import {
   beginHostConnection,
   failHostConnection,
   markHostConnected,
+  receiveToolInput,
   receiveToolResult
 } from "./bridge";
 import "./styles.css";
@@ -20,7 +21,8 @@ const createMcpApp = (): McpApp => {
     { autoResize: true }
   );
 
-  app.ontoolresult = receiveToolResult;
+  app.addEventListener("toolinput", receiveToolInput);
+  app.addEventListener("toolresult", receiveToolResult);
 
   return app;
 };
