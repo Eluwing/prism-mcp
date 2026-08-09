@@ -7,7 +7,7 @@
     "prism-mcp": "./dist/index.js"
   },
   "scripts": {
-    "build": "npm run build:mcp-app -w @prism-mcp/web-app && tsc -p tsconfig.json",
+    "build": "npm run build -w @prism-mcp/graphic-core && npm run build:mcp-app -w @prism-mcp/web-app && tsc -p tsconfig.build.json",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
