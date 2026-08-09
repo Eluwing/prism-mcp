@@ -8,16 +8,21 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
+    "build:mcpb": "npm run build -w @prism-mcp/graphic-core && npm run build:mcp-app -w @prism-mcp/web-app && node scripts/build-mcpb.mjs",
     "dev": "npm run dev -w @prism-mcp/web-app",
     "lint": "npm run lint --workspaces --if-present",
+    "pack:mcpb": "npm run build:mcpb && npm run validate:mcpb && mcpb pack dist/mcpb dist/prism-mcp-0.1.0.mcpb",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "validate:mcpb": "mcpb validate dist/mcpb"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
     "@playwright/test": "^1.61.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.7.0",
     "prettier": "^3.9.5"
   }

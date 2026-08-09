@@ -70,7 +70,23 @@ This file can be checked into the repository so team members get the same MCP se
 
 For local development, project config may use environment variables or absolute paths, but public shared configs should avoid machine-specific paths.
 
-### 3. General User Sharing
+### 3. Claude Desktop Bundle
+
+MCPB is the preferred installable format for sharing the local stdio server with Claude Desktop users who should not edit JSON configuration manually.
+
+The bar chart race demo currently provides an unsigned development bundle:
+
+```bash
+npm run pack:mcpb
+```
+
+```text
+dist/prism-mcp-0.1.0.mcpb
+```
+
+The archive contains a bundled Node.js MCP server and the single-file MCP App HTML. It does not require a separate local preview server.
+
+### 4. General User Sharing
 
 For non-developer users, local stdio setup is too manual. A hosted remote MCP server is a better target.
 
@@ -93,7 +109,7 @@ This requires:
 - Tenant/user data isolation
 - Rate limits and abuse controls
 
-### 4. Directory or Registry Submission
+### 5. Directory or Registry Submission
 
 Potential channels:
 
@@ -117,6 +133,7 @@ Phase 1:
 Phase 2:
   Project-scoped .mcp.json
   Claude Code/team sharing
+  Local MCPB installation
   documented install flow
 
 Phase 3:

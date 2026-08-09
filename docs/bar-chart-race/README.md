@@ -8,4 +8,4 @@ Start here:
 - [mcp-contract.md](mcp-contract.md)
 - [preview-flow.md](preview-flow.md)
 - [export-roadmap.md](export-roadmap.md)
-
+- [mcpb-distribution.md](mcpb-distribution.md)

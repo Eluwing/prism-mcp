@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.3",
+  "name": "prism-mcp",
+  "display_name": "Prism MCP",
+  "version": "0.1.0",
+  "description": "Turn validated data into interactive graphic previews inside MCP Apps hosts.",
+  "long_description": "Prism MCP provides an interactive bar chart race preview. Data is validated locally and rendered inside the host without a separate preview server.",
+  "author": {
+    "name": "Prism MCP Contributors"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "PRISM_MCP_APP_PATH": "${__dirname}/assets/bar-chart-race.html"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "render_graphic",
+      "description": "Validate bar chart race data and display an interactive preview."
+    }
+  ],
+  "keywords": ["visualization", "chart", "bar-chart-race", "mcp-apps"]
+}

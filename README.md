@@ -70,4 +70,12 @@ Start here:
 
 ## Status
 
-This repository is in the design/scaffolding stage.
+The bar chart race demo currently supports validated `render_graphic` input, an inline MCP App preview, and local MCPB packaging for Claude Desktop.
+
+Create an installable development bundle:
+
+```bash
+npm run pack:mcpb
+```
+
+See [docs/bar-chart-race/mcpb-distribution.md](docs/bar-chart-race/mcpb-distribution.md) for installation and testing details.

@@ -9,20 +9,32 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export const BAR_CHART_RACE_RESOURCE_URI = "ui://prism/bar-chart-race";
 
-const appBundlePath = fileURLToPath(
+const workspaceAppBundlePath = fileURLToPath(
   new URL("../../web-app/dist/mcp-app/index.html", import.meta.url)
 );
 
 const readAppBundle = async (): Promise<string> => {
-  try {
-    return await readFile(appBundlePath, "utf8");
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+  const configuredPath = process.env.PRISM_MCP_APP_PATH?.trim();
+  const candidatePaths = [
+    configuredPath,
+    fileURLToPath(new URL("../assets/bar-chart-race.html", import.meta.url)),
+    workspaceAppBundlePath
+  ].filter((path): path is string => Boolean(path));
 
-    throw new Error(
-      `MCP App bundle is unavailable. Run \"npm run build:mcp-app -w @prism-mcp/web-app\" first. ${reason}`
-    );
+  const failures: string[] = [];
+
+  for (const candidatePath of candidatePaths) {
+    try {
+      return await readFile(candidatePath, "utf8");
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      failures.push(`${candidatePath}: ${reason}`);
+    }
   }
+
+  throw new Error(
+    `MCP App bundle is unavailable. Run \"npm run build:mcp-app -w @prism-mcp/web-app\" first. Tried: ${failures.join(" | ")}`
+  );
 };
 
 export const registerBarChartRaceAppResource = (server: McpServer): void => {
@@ -45,5 +57,4 @@ export const registerBarChartRaceAppResource = (server: McpServer): void => {
       ]
     })
   );
-
 };
