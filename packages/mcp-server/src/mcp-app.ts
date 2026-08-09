@@ -3,22 +3,15 @@ import { fileURLToPath } from "node:url";
 
 import {
   registerAppResource,
-  registerAppTool,
   RESOURCE_MIME_TYPE
 } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
 
 export const BAR_CHART_RACE_RESOURCE_URI = "ui://prism/bar-chart-race";
 
 const appBundlePath = fileURLToPath(
   new URL("../../web-app/dist/mcp-app/index.html", import.meta.url)
 );
-
-const renderGraphicInputSchema = {
-  template: z.literal("bar_chart_race").default("bar_chart_race"),
-  output: z.literal("webpage").default("webpage")
-};
 
 const readAppBundle = async (): Promise<string> => {
   try {
@@ -32,7 +25,7 @@ const readAppBundle = async (): Promise<string> => {
   }
 };
 
-export const registerBarChartRaceApp = (server: McpServer): void => {
+export const registerBarChartRaceAppResource = (server: McpServer): void => {
   registerAppResource(
     server,
     "bar-chart-race-app",
@@ -53,39 +46,4 @@ export const registerBarChartRaceApp = (server: McpServer): void => {
     })
   );
 
-  registerAppTool(
-    server,
-    "render_graphic",
-    {
-      title: "Render Graphic",
-      description: "Open the Prism bar chart race preview in an MCP Apps-capable host.",
-      inputSchema: renderGraphicInputSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false
-      },
-      _meta: {
-        ui: {
-          resourceUri: BAR_CHART_RACE_RESOURCE_URI
-        }
-      }
-    },
-    async ({ template }) => ({
-      content: [
-        {
-          type: "text",
-          text: `Opened the ${template} preview.`
-        }
-      ],
-      structuredContent: {
-        type: "web_preview",
-        status: "ready",
-        template,
-        title: "Bar Chart Race Preview",
-        uiResourceUri: BAR_CHART_RACE_RESOURCE_URI
-      }
-    })
-  );
 };
