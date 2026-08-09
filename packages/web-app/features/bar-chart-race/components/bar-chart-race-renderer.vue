@@ -39,10 +39,10 @@ const chart = ref<EChartsType | null>(null);
 const isChartReady = ref(false);
 
 let playbackFrame: number | null = null;
-let playbackTimer: number | null = null;
 let transitionStartMs = 0;
 let transitionFromFrame: BarChartRaceFrame | null = null;
 let transitionToFrame: BarChartRaceFrame | null = null;
+let transitionToFrameIndex: number | null = null;
 let lastChartUpdateMs = 0;
 let resizeObserver: ResizeObserver | null = null;
 let initFrame: number | null = null;
@@ -65,11 +65,6 @@ const renderChart = (frame = displayFrame.value, durationMs = 0) => {
 };
 
 const stopPlayback = () => {
-  if (playbackTimer !== null) {
-    window.clearInterval(playbackTimer);
-    playbackTimer = null;
-  }
-
   if (playbackFrame !== null) {
     window.cancelAnimationFrame(playbackFrame);
     playbackFrame = null;
@@ -77,6 +72,7 @@ const stopPlayback = () => {
 
   transitionFromFrame = null;
   transitionToFrame = null;
+  transitionToFrameIndex = null;
   transitionStartMs = 0;
   lastChartUpdateMs = 0;
 };
@@ -109,22 +105,35 @@ const animateTransition = (now: number) => {
 
   if (progress >= 1) {
     displayFrame.value = transitionToFrame;
-    transitionFromFrame = transitionToFrame;
+    currentFrameIndex.value = transitionToFrameIndex ?? currentFrameIndex.value;
     notifyFrameChange();
     playbackFrame = null;
+
+    if (currentFrameIndex.value >= frameCount.value - 1) {
+      isPlaying.value = false;
+      resetToStart();
+      return;
+    }
+
+    startPlayback();
     return;
   }
 
   playbackFrame = window.requestAnimationFrame(animateTransition);
 };
 
-const startTransition = (fromFrame: BarChartRaceFrame, toFrame: BarChartRaceFrame) => {
+const startTransition = (
+  fromFrame: BarChartRaceFrame,
+  toFrame: BarChartRaceFrame,
+  toFrameIndex: number
+) => {
   if (playbackFrame !== null) {
     window.cancelAnimationFrame(playbackFrame);
   }
 
   transitionFromFrame = fromFrame;
   transitionToFrame = toFrame;
+  transitionToFrameIndex = toFrameIndex;
   transitionStartMs = performance.now();
   lastChartUpdateMs = 0;
   playbackFrame = window.requestAnimationFrame(animateTransition);
@@ -132,17 +141,14 @@ const startTransition = (fromFrame: BarChartRaceFrame, toFrame: BarChartRaceFram
 
 const resetToStart = () => {
   setCurrentFrame(0);
-  transitionFromFrame = displayFrame.value;
-  transitionToFrame = displayFrame.value;
 };
 
-const advancePlaybackFrame = () => {
-  if (frameCount.value <= 1) {
+const startPlayback = () => {
+  if (playbackFrame !== null || frameCount.value <= 1) {
     return;
   }
 
   if (currentFrameIndex.value >= frameCount.value - 1) {
-    stopPlayback();
     isPlaying.value = false;
     resetToStart();
     return;
@@ -152,16 +158,7 @@ const advancePlaybackFrame = () => {
   const nextFrameIndex = currentFrameIndex.value + 1;
   const targetFrame = resolveBarChartRaceFrame(props.input, nextFrameIndex);
 
-  currentFrameIndex.value = nextFrameIndex;
-  startTransition(fromFrame, targetFrame);
-};
-
-const startPlayback = () => {
-  if (playbackTimer !== null || frameCount.value <= 1) {
-    return;
-  }
-
-  playbackTimer = window.setInterval(advancePlaybackFrame, props.playbackMs);
+  startTransition(fromFrame, targetFrame, nextFrameIndex);
 };
 
 const play = () => {
