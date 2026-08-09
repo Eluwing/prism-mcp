@@ -31,6 +31,49 @@ button {
   background: #020617;
 }
 
+.app-shell.theme-default {
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.theme-default .app-header {
+  border-bottom-color: rgba(15, 23, 42, 0.14);
+}
+
+.theme-default .app-kicker {
+  color: #0e7490;
+}
+
+.theme-default .app-subtitle,
+.theme-default .app-time span {
+  color: #475569;
+}
+
+.theme-default .chart-surface {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+}
+
+.theme-default .app-controls button {
+  border-color: rgba(8, 145, 178, 0.32);
+  color: #155e75;
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.theme-default .app-controls button:hover {
+  background: rgba(6, 182, 212, 0.2);
+}
+
+.theme-default .app-controls button.secondary {
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.theme-default .app-controls button.secondary:hover {
+  background: #e2e8f0;
+}
+
 .app-header {
   display: flex;
   align-items: end;
@@ -123,6 +166,29 @@ button {
 
 .app-controls button.secondary:hover {
   background: rgba(71, 85, 105, 0.48);
+}
+
+.app-state {
+  display: grid;
+  align-content: center;
+  min-height: 280px;
+}
+
+.app-state h1,
+.app-state-message {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.app-state h1 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.app-state-message {
+  margin-top: 8px;
+  color: #94a3b8;
+  font-size: 14px;
 }
 
 @media (max-width: 640px) {
