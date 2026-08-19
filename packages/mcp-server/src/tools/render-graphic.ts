@@ -15,7 +15,6 @@ export const registerRenderGraphicTool = (server: McpServer, resourceUri: string
       description:
         "Validate bar chart race data and display it as an interactive MCP App preview.",
       inputSchema: BarChartRaceRenderRequestSchema.shape,
-      outputSchema: BarChartRaceRenderResultSchema.shape,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
