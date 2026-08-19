@@ -111,7 +111,6 @@ const animateTransition = (now: number) => {
 
     if (currentFrameIndex.value >= frameCount.value - 1) {
       isPlaying.value = false;
-      resetToStart();
       return;
     }
 
@@ -149,9 +148,7 @@ const startPlayback = () => {
   }
 
   if (currentFrameIndex.value >= frameCount.value - 1) {
-    isPlaying.value = false;
     resetToStart();
-    return;
   }
 
   const fromFrame = displayFrame.value;

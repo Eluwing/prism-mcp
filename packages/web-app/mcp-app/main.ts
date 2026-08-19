@@ -7,7 +7,8 @@ import {
   failHostConnection,
   markHostConnected,
   receiveToolInput,
-  receiveToolResult
+  receiveToolResult,
+  reportRuntimeError
 } from "./bridge";
 import "./styles.css";
 
@@ -34,7 +35,21 @@ if (mcpApp) {
   beginHostConnection();
 }
 
-createApp(App).mount("#app");
+const vueApp = createApp(App);
+
+vueApp.config.errorHandler = (error, _instance, info) => {
+  reportRuntimeError(error, `Vue: ${info}`);
+};
+
+window.addEventListener("error", (event) => {
+  reportRuntimeError(event.error ?? event.message, "window.error");
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  reportRuntimeError(event.reason, "window.unhandledrejection");
+});
+
+vueApp.mount("#app");
 
 if (mcpApp) {
   mcpApp
