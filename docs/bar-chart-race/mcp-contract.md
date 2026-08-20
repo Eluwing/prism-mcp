@@ -62,6 +62,7 @@ Input:
     "title": "App Downloads by Day",
     "timeAxis": "Day",
     "unit": "downloads",
+    "summary": "Foodly overtook PhotoPro late in the month.",
     "theme": "dark",
     "frames": [
       {
@@ -91,6 +92,7 @@ Successful `structuredContent`:
     "title": "App Downloads by Day",
     "timeAxis": "Day",
     "unit": "downloads",
+    "summary": "Foodly overtook PhotoPro late in the month.",
     "topN": 10,
     "theme": "dark",
     "frames": [
@@ -117,8 +119,20 @@ Suggested logical fields:
 - `frames`
 - `topN`
 - `unit`
+- `summary`
 - `highlightLabel`
 - `theme`
+
+`summary` is optional and capped at 280 characters, matching the `bar_chart_report`
+and `executive_summary_dashboard` summary limits in
+`docs/project-core/specs/templates.md`. It carries one plain-language reading of the
+race and renders as a callout below the bars. Omitting it drops the callout; the rank
+sidebar still reports movement.
+
+`theme` is still accepted and echoed back in the render result, but the renderer draws
+one shell for both values: the Focus Panel is a dark surface, and no light shell has been
+designed yet. A `default` mapping is an open design decision, not a missing
+implementation.
 
 The implemented Zod schema is the source of truth. Unknown fields, null values, duplicate frame labels, duplicate timestamps, and non-finite values are rejected.
 
@@ -147,6 +161,17 @@ Recommended error buckets:
 - malformed tool results received by the MCP App
 
 Input failures are returned by the MCP SDK as tool errors. Successful results provide the same render payload in both `structuredContent` and serialized JSON `TextContent`: the former is the primary MCP Apps path, while the latter preserves compatibility with hosts that omit structured data from UI notifications. The MCP App validates both paths before rendering and shows an error state when neither contains a valid result.
+
+One `render_graphic` call delivers two notifications: `toolinput` carries the arguments
+before the tool runs, and `toolresult` confirms afterwards with the normalized payload.
+Both are rendered so the panel paints early, but only a payload that differs from what is
+on screen counts as a new render — re-keying the panel on the confirmation would remount
+it and discard the frame position, the chosen playback speed, and a deliberate pause.
+
+`toolcancelled` carries a reason and no call id, so it is read as applying to the call in
+flight: a provisional `toolinput` paint is dropped and reported as a cancellation, while a
+render already confirmed by `toolresult` is kept, since a later cancellation cannot
+invalidate work that finished.
 
 The normal error view exposes an error code and user-correctable Zod validation paths without showing raw payloads or stack traces. Developer mode adds the MCP connection phase, sanitized `toolinput` and `toolresult` event summaries, fallback selection, and runtime stack traces.
 

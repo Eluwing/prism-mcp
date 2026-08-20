@@ -122,6 +122,39 @@ Each template should define:
 - Sample data
 - Supported outputs
 
+## Render Surface
+
+Rendered templates are panels inserted into a conversation, not full app screens. The
+shared shell is the Focus Panel: a deep-lapis surface with an 8px brand rail on the
+left, a header frame, and dividers between regions. It sizes to its content instead of
+filling the viewport, and the document around it stays transparent so the host supplies
+the page background.
+
+Ownership:
+
+| Concern | Location |
+| --- | --- |
+| Shell structure | `packages/web-app/shared/components/ui/focus-panel-shell.vue` |
+| Color, type, and control tokens | `packages/web-app/shared/styles/focus-panel.css` |
+| Canvas-side palette (ECharts) | `packages/web-app/shared/lib/focus-panel-palette.ts` |
+| Template composition | `packages/web-app/features/<template>/components/` |
+
+Rules that keep the two surfaces from drifting:
+
+- The MCP Apps iframe and the Nuxt browser fallback render the same template
+  component. Neither owns a private layout.
+- `focus-panel.css` is plain CSS, not Tailwind: the iframe bundle has no Tailwind
+  pipeline, so shared styles must work in both builds. Tailwind stays available for
+  page frames around the panel on the Nuxt side.
+- Canvas renderers read colors from the same CSS variables through
+  `resolveFocusPanelPalette()` rather than redeclaring hex values.
+- Type is self-hosted. Montserrat ships as the Google Fonts `latin` subset under
+  `shared/styles/fonts/`, inlined as a `data:` URI by the single-file bundle, so the
+  iframe never needs a font request. CJK text falls back to the platform stack; a
+  subset CJK face is too large to inline.
+- Template-specific spacing overrides go through the shell's CSS variables
+  (`--focus-panel-header-padding`, `--focus-panel-title-size`), not new props.
+
 ## Render Result Shape
 
 The render tool should return text, structured content, and MCP Apps metadata.

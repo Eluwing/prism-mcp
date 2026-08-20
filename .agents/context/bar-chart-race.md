@@ -39,6 +39,27 @@ The preview page is the source of truth.
 
 Export should reuse the same preview surface later instead of introducing a separate rendering path.
 
+## Render Surface
+
+The inline render is a Focus Panel, not a full-screen app: see the Render Surface
+section in `docs/project-core/architecture/mcp-apps-design.md` for where the shell,
+tokens, and palette live and which rules keep the iframe and the browser fallback
+identical.
+
+Two things are deliberate rather than unfinished:
+
+- `theme` accepts `default` and `dark` but both render the dark panel. The light shell
+  has no color mapping yet.
+- Bar colors run on two axes: rank drives a brightness ladder, and `highlightLabel`
+  overrides it with the single brand cyan slot. Do not add a second accent color.
+- `renderVersion` keys the panel, so it must count renders requested, not notifications
+  received. `toolinput` and `toolresult` both carry the same payload for one call; only
+  a changed payload may bump it, or the panel remounts and loses playback state.
+- Playback speed is a divisor on `playbackMs`, not a second timer. Keep `playbackMs`
+  as the untouched base (multiplying into it loses the original on the way back to
+  `1×`), and leave the 30fps redraw throttle fixed at every speed. See
+  `features/bar-chart-race/lib/playback-speed.ts`.
+
 ## Notes For Next Agent
 
 - Keep the template input schema strict.
