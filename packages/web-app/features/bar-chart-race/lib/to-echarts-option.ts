@@ -1,9 +1,34 @@
 import type { EChartsOption } from "echarts";
+
+import { resolveBarRankStyle } from "./bar-rank-style";
+import { resolveFrameRanks } from "./rank-moves";
+import type { FocusPanelPalette } from "../../../shared/lib/focus-panel-palette";
 import type {
   BarChartRaceFrame,
   BarChartRaceFrameItem,
   BarChartRaceInput
 } from "../../../../graphic-core/src";
+
+/* Focus Panel bar geometry. These drive layout math, so they live here rather
+ * than in CSS: the panel derives its chart height from the row count. */
+const BAR_HEIGHT_PX = 21;
+const BAR_GAP_PX = 12;
+const BAR_BAND_PX = BAR_HEIGHT_PX + BAR_GAP_PX;
+/* ECharts centers each bar in its band, so half a gap is already reserved above
+ * the first row and below the last one. Subtract it from the design padding. */
+const GRID_TOP_PX = 18 - BAR_GAP_PX / 2;
+const GRID_BOTTOM_PX = 14 - BAR_GAP_PX / 2;
+const BAR_AREA_INSET_PX = 18;
+const LABEL_COLUMN_PX = 78;
+/* Narrow panels give up label width before value legibility. */
+const LABEL_COLUMN_COMPACT_PX = 64;
+const LABEL_GAP_PX = 10;
+const VALUE_GAP_PX = 8;
+/* Value text sits outside the bar, so the longest bar must stop short of the
+ * right edge by this much. Sized for Montserrat 700 12px compact numerals. */
+const VALUE_GUTTER_PX = 96;
+const LABEL_FONT_SIZE_PX = 12;
+const VALUE_FONT_SIZE_PX = 12;
 
 export const resolveBarChartRaceFrame = (
   input: BarChartRaceInput,
@@ -19,32 +44,6 @@ export const resolveBarChartRaceFrame = (
   return frame;
 };
 
-const formatChartValue = (value: number, unit?: string): string => {
-  const formattedValue = Math.round(value).toLocaleString();
-
-  return unit ? `${formattedValue} ${unit}` : formattedValue;
-};
-
-const resolveLabelValue = (params: { data?: unknown; value?: unknown }): number => {
-  if (typeof params.value === "number") {
-    return params.value;
-  }
-
-  if (Array.isArray(params.value) && typeof params.value[1] === "number") {
-    return params.value[1];
-  }
-
-  if (params.data && typeof params.data === "object" && "value" in params.data) {
-    const value = params.data.value;
-
-    if (typeof value === "number") {
-      return value;
-    }
-  }
-
-  return 0;
-};
-
 const resolveStableLabels = (input: BarChartRaceInput): string[] => {
   const labels = new Set<string>();
 
@@ -56,6 +55,31 @@ const resolveStableLabels = (input: BarChartRaceInput): string[] => {
 
   return Array.from(labels);
 };
+
+/**
+ * The most rows the chart can ever show: `topN` capped by the number of distinct
+ * labels across every frame. Both the canvas height and the category axis are
+ * derived from it, so a `topN` larger than the data cannot squeeze the bars.
+ */
+export const resolveBarRowCount = (input: BarChartRaceInput): number =>
+  Math.max(Math.min(input.topN, resolveStableLabels(input).length), 1);
+
+/** Height the chart canvas needs to place `rowCount` rows on the design grid. */
+export const resolveBarAreaHeight = (rowCount: number): number =>
+  BAR_BAND_PX * rowCount + GRID_TOP_PX + GRID_BOTTOM_PX;
+
+const compactValueFormat = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1
+});
+
+/**
+ * Display rule: prefer `displayValue`, otherwise format `value`. Interpolated
+ * frames carry no `displayValue`, so the fallback uses compact notation to match
+ * the shape callers normally send (`58155` -> `58.2K`).
+ */
+export const formatBarValue = (item: BarChartRaceFrameItem): string =>
+  item.displayValue ?? compactValueFormat.format(Math.round(item.value));
 
 export const interpolateBarChartRaceFrame = (
   fromFrame: BarChartRaceFrame,
@@ -91,62 +115,88 @@ export const interpolateBarChartRaceFrame = (
   };
 };
 
+export type BarChartRaceOptionContext = {
+  palette: FocusPanelPalette;
+  /** ECharts update animation length, in ms. */
+  updateDurationMs?: number;
+  /** Narrow layout: the rank sidebar is hidden and the label column shrinks. */
+  isCompact?: boolean;
+};
+
 export const toBarChartRaceFrameOption = (
   input: BarChartRaceInput,
   frame: BarChartRaceFrame,
-  updateDurationMs = 0
+  { palette, updateDurationMs = 0, isCompact = false }: BarChartRaceOptionContext
 ): EChartsOption => {
-  const isDark = input.theme === "dark";
+  const labelColumnPx = isCompact ? LABEL_COLUMN_COMPACT_PX : LABEL_COLUMN_PX;
+  const rowCount = resolveBarRowCount(input);
   const stableLabels = resolveStableLabels(input);
-  const source = frame.items.map((item) => ({
-    label: item.label,
-    value: item.value,
-    isHighlighted: input.highlightLabel === item.label
+  const itemsByLabel = new Map(frame.items.map((item) => [item.label, item]));
+  /* Rank over every label, not just the top N, so bars that fall out of view keep
+   * the bottom of the ladder instead of losing their color. */
+  const ranks = resolveFrameRanks(frame, stableLabels.length);
+  const rows = stableLabels.map((label) => {
+    const item = itemsByLabel.get(label);
+
+    return {
+      label,
+      item,
+      style: resolveBarRankStyle(
+        palette,
+        ranks.get(label) ?? stableLabels.length,
+        input.highlightLabel === label
+      )
+    };
+  });
+  const styleByLabel = new Map(rows.map((row) => [row.label, row.style]));
+
+  const data = rows.map((row) => ({
+    value: row.item?.value ?? 0,
+    itemStyle: {
+      color: row.style.bar,
+      borderRadius: [0, 3, 3, 0]
+    },
+    label: {
+      color: row.style.value,
+      formatter: row.item ? formatBarValue(row.item) : ""
+    }
   }));
 
   return {
     backgroundColor: "transparent",
-    dataset: {
-      dimensions: ["label", "value", "isHighlighted"],
-      source
-    },
     animationDuration: 0,
     animationDurationUpdate: updateDurationMs,
     animationEasing: "linear",
     animationEasingUpdate: "linear",
     grid: {
-      left: 12,
-      right: 112,
-      top: 18,
-      bottom: 18,
-      containLabel: true
+      left: BAR_AREA_INSET_PX + labelColumnPx + LABEL_GAP_PX,
+      right: BAR_AREA_INSET_PX + VALUE_GUTTER_PX,
+      top: GRID_TOP_PX,
+      bottom: GRID_BOTTOM_PX,
+      containLabel: false
     },
     xAxis: {
       type: "value",
       max: "dataMax",
-      axisLabel: {
-        color: isDark ? "#94a3b8" : "#475569",
-        formatter: (value: number) => Math.round(value).toLocaleString()
-      },
-      axisLine: { show: false },
-      axisTick: { show: false },
-      splitLine: {
-        lineStyle: {
-          color: isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(148, 163, 184, 0.2)"
-        }
-      }
+      show: false
     },
     yAxis: {
       type: "category",
       data: stableLabels,
       inverse: true,
-      max: Math.max(input.topN - 1, 0),
+      max: rowCount - 1,
       animationDuration: 0,
       animationDurationUpdate: 300,
       axisLabel: {
-        color: isDark ? "#e2e8f0" : "#0f172a",
-        fontWeight: 700,
-        fontSize: 13
+        align: "right",
+        width: labelColumnPx,
+        overflow: "truncate",
+        margin: LABEL_GAP_PX,
+        color: (label?: string | number) =>
+          styleByLabel.get(String(label))?.label ?? palette.textSecondary,
+        fontFamily: palette.fontBody,
+        fontSize: LABEL_FONT_SIZE_PX,
+        fontWeight: 700
       },
       axisLine: { show: false },
       axisTick: { show: false }
@@ -155,52 +205,30 @@ export const toBarChartRaceFrameOption = (
       {
         type: "bar",
         realtimeSort: true,
-        encode: {
-          x: "value",
-          y: "label"
-        },
+        barWidth: BAR_HEIGHT_PX,
+        data,
         label: {
           show: true,
           position: "right",
-          valueAnimation: true,
-          color: isDark ? "#f8fafc" : "#0f172a",
-          fontWeight: 700,
-          formatter: (params: { data?: unknown; value?: unknown }) =>
-            formatChartValue(resolveLabelValue(params), input.unit)
-        },
-        barCategoryGap: "34%",
-        itemStyle: {
-          borderRadius: [0, 8, 8, 0],
-          color: (params: { data?: unknown }) => {
-            const data = params.data as { isHighlighted?: boolean } | null | undefined;
-
-            return data?.isHighlighted ? "#22d3ee" : "#8b5cf6";
-          }
+          distance: VALUE_GAP_PX,
+          fontFamily: palette.fontDisplay,
+          fontSize: VALUE_FONT_SIZE_PX,
+          fontWeight: 700
         }
       }
     ],
     tooltip: {
       trigger: "item",
-      backgroundColor: isDark ? "#020617" : "#ffffff",
-      borderColor: isDark ? "rgba(148, 163, 184, 0.24)" : "rgba(15, 23, 42, 0.12)",
+      backgroundColor: palette.surface,
+      borderColor: palette.divider,
       textStyle: {
-        color: isDark ? "#e2e8f0" : "#0f172a"
+        color: palette.textSecondary,
+        fontFamily: palette.fontBody
       }
     },
     textStyle: {
-      color: isDark ? "#e2e8f0" : "#0f172a",
-      fontFamily:
-        'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+      color: palette.textSecondary,
+      fontFamily: palette.fontBody
     }
   };
-};
-
-export const toBarChartRaceOption = (
-  input: BarChartRaceInput,
-  frameIndex: number,
-  updateDurationMs = 3000
-): EChartsOption => {
-  const frame = resolveBarChartRaceFrame(input, frameIndex);
-
-  return toBarChartRaceFrameOption(input, frame, updateDurationMs);
 };

@@ -1,4 +1,7 @@
-import type { McpUiToolInputNotification } from "@modelcontextprotocol/ext-apps";
+import type {
+  McpUiToolCancelledNotification,
+  McpUiToolInputNotification
+} from "@modelcontextprotocol/ext-apps";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
   BarChartRaceRenderRequestSchema,
@@ -10,7 +13,22 @@ import { reactive } from "vue";
 
 import { isDeveloperMode } from "./debug-mode";
 
-type BridgePhase = "standalone" | "connecting" | "waiting" | "ready" | "error";
+type BridgePhase =
+  | "standalone"
+  | "connecting"
+  | "waiting"
+  | "ready"
+  | "cancelled"
+  | "error";
+
+/**
+ * Which notification produced what is on screen. `toolinput` arrives before the tool
+ * runs, so its paint is provisional; `toolresult` confirms it afterwards. One
+ * `render_graphic` call delivers both with the same payload, so the source is what
+ * tells a duplicate apart from a genuinely new render, and tells a cancellation
+ * whether it may drop the display.
+ */
+type RenderSource = "toolinput" | "toolresult";
 type AppErrorCode =
   | "MCP_CONNECTION_FAILED"
   | "TOOL_INPUT_INVALID"
@@ -40,10 +58,17 @@ type DiagnosticEntry = {
   timestamp: string;
 };
 
+/** Terminal state that is not a failure, such as a cancelled tool call. */
+type NoticeState = {
+  title: string;
+  message: string;
+};
+
 type BridgeState = {
   phase: BridgePhase;
   input: BarChartRaceInput | null;
   error: AppErrorState | null;
+  notice: NoticeState | null;
   renderVersion: number;
   debugMode: boolean;
   diagnostics: DiagnosticEntry[];
@@ -53,12 +78,21 @@ export const bridgeState = reactive<BridgeState>({
   phase: "standalone",
   input: null,
   error: null,
+  notice: null,
   renderVersion: 0,
   debugMode: isDeveloperMode,
   diagnostics: []
 });
 
 let diagnosticId = 0;
+let displayedSource: RenderSource | null = null;
+
+/* Keeps `input` and its source in step: clearing them separately is how the two
+ * drift apart and a stale source outlives the render it described. */
+const clearDisplayedInput = (): void => {
+  bridgeState.input = null;
+  displayedSource = null;
+};
 
 const addDiagnostic = (
   event: string,
@@ -89,7 +123,8 @@ const toValidationIssues = (
 
 const showError = (error: AppErrorState): void => {
   bridgeState.phase = "error";
-  bridgeState.input = null;
+  clearDisplayedInput();
+  bridgeState.notice = null;
   bridgeState.error = error;
 };
 
@@ -130,8 +165,9 @@ const parseTextResult = (
 
 export const beginHostConnection = (): void => {
   bridgeState.phase = "connecting";
-  bridgeState.input = null;
+  clearDisplayedInput();
   bridgeState.error = null;
+  bridgeState.notice = null;
   addDiagnostic("mcp.connection", "info", "Starting the MCP Apps host handshake.");
 };
 
@@ -154,12 +190,42 @@ export const failHostConnection = (error: unknown): void => {
   });
 };
 
-const displayInput = (input: BarChartRaceInput): void => {
+/* Compares against what is on screen rather than a cached signature: when `input` is
+ * null nothing can match, so an error or a reconnect cannot leave a stale guard that
+ * suppresses the next render. */
+const isAlreadyDisplayed = (input: BarChartRaceInput): boolean =>
+  bridgeState.input !== null &&
+  JSON.stringify(bridgeState.input) === JSON.stringify(input);
+
+/**
+ * `renderVersion` keys the panel, so it must count *renders requested*, not messages
+ * received. Bumping it for the `toolresult` that merely confirms what `toolinput`
+ * already painted would remount the panel and throw away the frame position, the
+ * chosen speed, and a deliberate pause.
+ */
+const displayInput = (input: BarChartRaceInput, source: RenderSource): void => {
   bridgeState.phase = "ready";
-  bridgeState.input = input;
   bridgeState.error = null;
+  bridgeState.notice = null;
+
+  if (isAlreadyDisplayed(input)) {
+    displayedSource = source;
+    addDiagnostic(
+      "graphic.render",
+      "info",
+      `Confirmed by ${source} the payload already on screen; playback kept its position.`
+    );
+    return;
+  }
+
+  displayedSource = source;
+  bridgeState.input = input;
   bridgeState.renderVersion += 1;
-  addDiagnostic("graphic.render", "success", `Accepted ${input.frames.length} chart frames.`);
+  addDiagnostic(
+    "graphic.render",
+    "success",
+    `Accepted ${input.frames.length} chart frames from ${source}.`
+  );
 };
 
 export const receiveToolInput = (params: McpUiToolInputNotification["params"]): void => {
@@ -171,7 +237,7 @@ export const receiveToolInput = (params: McpUiToolInputNotification["params"]): 
   const parsedRequest = BarChartRaceRenderRequestSchema.safeParse(params.arguments);
 
   if (parsedRequest.success) {
-    displayInput(parsedRequest.data.data);
+    displayInput(parsedRequest.data.data, "toolinput");
     return;
   }
 
@@ -244,7 +310,40 @@ export const receiveToolResult = (result: CallToolResult): void => {
       ? "Validated structuredContent."
       : "Validated the JSON TextContent fallback."
   );
-  displayInput(parsedResult.data);
+  displayInput(parsedResult.data, "toolresult");
+};
+
+/**
+ * A cancellation carries only a reason, never a call id, so it is read as applying to
+ * the call in flight. A `toolinput` paint belongs to that call and must go; a
+ * `toolresult` render already completed and a later cancellation cannot invalidate it.
+ */
+export const receiveToolCancelled = (
+  params: McpUiToolCancelledNotification["params"]
+): void => {
+  const reason = params.reason?.trim();
+  const detail = reason ? `Tool call cancelled: ${reason}.` : "Tool call cancelled.";
+
+  addDiagnostic("mcp.toolcancelled", "info", detail);
+
+  if (displayedSource === "toolresult") {
+    addDiagnostic(
+      "mcp.toolcancelled",
+      "info",
+      "Kept the completed render already on screen."
+    );
+    return;
+  }
+
+  bridgeState.phase = "cancelled";
+  clearDisplayedInput();
+  bridgeState.error = null;
+  bridgeState.notice = {
+    title: "Render cancelled",
+    message: reason
+      ? `The chart request was cancelled (${reason}).`
+      : "The chart request was cancelled before it finished."
+  };
 };
 
 export const reportRuntimeError = (error: unknown, source: string): void => {

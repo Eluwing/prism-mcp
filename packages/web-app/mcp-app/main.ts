@@ -6,6 +6,7 @@ import {
   beginHostConnection,
   failHostConnection,
   markHostConnected,
+  receiveToolCancelled,
   receiveToolInput,
   receiveToolResult,
   reportRuntimeError
@@ -24,6 +25,7 @@ const createMcpApp = (): McpApp => {
 
   app.addEventListener("toolinput", receiveToolInput);
   app.addEventListener("toolresult", receiveToolResult);
+  app.addEventListener("toolcancelled", receiveToolCancelled);
 
   return app;
 };

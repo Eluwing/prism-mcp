@@ -1,0 +1,212 @@
+/* Focus Panel design tokens and shared control styles.
+ *
+ * Loaded by both build pipelines so the MCP Apps iframe (Vite single-file bundle)
+ * and the Nuxt browser fallback read the same values:
+ *   - mcp-app: imported from `mcp-app/styles.css`
+ *   - Nuxt:    registered in `nuxt.config.ts` `css`
+ *
+ * Values come from the Yappli Design System. Do not introduce new colors here.
+ */
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/montserrat-latin-variable.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Surface */
+  --focus-panel-surface: #0f172a;
+  --focus-panel-radius: 10px;
+  --focus-panel-rail-width: 8px;
+  --focus-panel-rail: linear-gradient(180deg, #3cc3ee 0%, #00a9e0 48%, #0089c4 100%);
+  --focus-panel-divider-color: rgba(148, 163, 184, 0.16);
+  --focus-panel-divider: 1px solid var(--focus-panel-divider-color);
+  --focus-panel-gutter: 22px;
+  --focus-panel-header-padding: 18px var(--focus-panel-gutter) 14px;
+
+  /* Brand */
+  --focus-panel-accent: #00a9e0;
+  --focus-panel-accent-hover: #0089c4;
+  --focus-panel-accent-soft: rgba(0, 169, 224, 0.1);
+  --focus-panel-accent-badge: rgba(0, 169, 224, 0.16);
+  --focus-panel-eyebrow: #56c2e7;
+
+  /* Rank ladder, brightest rank first. Highlight overrides rank. */
+  --focus-panel-rank-1: #7fcbea;
+  --focus-panel-rank-2: #56c2e7;
+  --focus-panel-rank-3: #2e7ca6;
+  --focus-panel-rank-4: #1a4e7b;
+  --focus-panel-rank-5: #143c55;
+
+  /* On-dark text */
+  --focus-panel-text-primary: #ffffff;
+  --focus-panel-text-secondary: #e2e8f0;
+  --focus-panel-text-tertiary: rgba(255, 255, 255, 0.55);
+  --focus-panel-text-muted: #94a3b8;
+  --focus-panel-text-value-muted: #cbd5e1;
+
+  /* Status. `--focus-panel-negative` is badge-only: never promote it to a bar or surface. */
+  --focus-panel-negative: #ed066c;
+  --focus-panel-error: #e11d48;
+
+  /* Controls */
+  --focus-panel-track: rgba(148, 163, 184, 0.22);
+  --focus-panel-control-border: rgba(148, 163, 184, 0.3);
+  --focus-panel-control-hover: rgba(148, 163, 184, 0.14);
+  --focus-panel-control-height: 32px;
+  --focus-panel-control-radius: 6px;
+  --focus-panel-badge-radius: 4px;
+
+  /* Type. Montserrat carries English display text and every numeral;
+   * CJK falls through the unicode-range to the platform stack. */
+  --focus-panel-font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --focus-panel-font-body: "Noto Sans JP", "Noto Sans KR", -apple-system,
+    BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    Meiryo, "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Montserrat 700, tabular so animating numerals do not jitter. */
+.focus-panel-numeral {
+  font-family: var(--focus-panel-font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 9.5px tracked-out uppercase section marker: RANK MOVES, TOP N, DAY. */
+.focus-panel-section-label {
+  margin: 0;
+  color: var(--focus-panel-text-tertiary);
+  font-family: var(--focus-panel-font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* Markers that sit beside a control rather than above a block track slightly tighter. */
+.focus-panel-section-label--tight {
+  letter-spacing: 1.4px;
+}
+
+/* Segmented control: mutually exclusive choice, deliberately shorter than
+ * `.focus-panel-button` so it reads as a secondary control. */
+.focus-panel-segmented {
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  border: 1px solid var(--focus-panel-control-border);
+  border-radius: var(--focus-panel-control-radius);
+  overflow: hidden;
+}
+
+.focus-panel-segment {
+  padding: 0 10px;
+  border: none;
+  color: var(--focus-panel-text-muted);
+  background: transparent;
+  font-family: var(--focus-panel-font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 200ms ease-out, color 200ms ease-out;
+}
+
+.focus-panel-segment + .focus-panel-segment {
+  border-left: 1px solid var(--focus-panel-control-border);
+}
+
+.focus-panel-segment:hover {
+  color: var(--focus-panel-text-secondary);
+  background: var(--focus-panel-control-hover);
+}
+
+.focus-panel-segment--selected {
+  color: var(--focus-panel-text-primary);
+  background: var(--focus-panel-accent);
+}
+
+.focus-panel-segment--selected:hover {
+  color: var(--focus-panel-text-primary);
+  background: var(--focus-panel-accent-hover);
+}
+
+.focus-panel-segment:focus-visible {
+  outline: 2px solid var(--focus-panel-eyebrow);
+  outline-offset: -2px;
+}
+
+/* Narrative callout: summary text, and the error state in the MCP App shell. */
+.focus-panel-callout {
+  margin: 0;
+  padding: 13px 16px;
+  border-left: 3px solid var(--focus-panel-accent);
+  border-radius: var(--focus-panel-badge-radius);
+  color: var(--focus-panel-text-secondary);
+  background: var(--focus-panel-accent-soft);
+  font-family: var(--focus-panel-font-body);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.focus-panel-callout--error {
+  border-left-color: var(--focus-panel-error);
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.focus-panel-button {
+  height: var(--focus-panel-control-height);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--focus-panel-control-radius);
+  color: var(--focus-panel-text-primary);
+  background: var(--focus-panel-accent);
+  font-family: var(--focus-panel-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 200ms ease-out, transform 200ms ease-out;
+}
+
+.focus-panel-button:hover {
+  background: var(--focus-panel-accent-hover);
+}
+
+.focus-panel-button:active {
+  transform: scale(0.98);
+}
+
+.focus-panel-button--secondary {
+  padding: 0 14px;
+  border: 1px solid var(--focus-panel-control-border);
+  color: var(--focus-panel-text-secondary);
+  background: transparent;
+}
+
+.focus-panel-button--secondary:hover {
+  background: var(--focus-panel-control-hover);
+}
+
+.focus-panel-button:focus-visible {
+  outline: 2px solid var(--focus-panel-eyebrow);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-panel-button,
+  .focus-panel-segment {
+    transition: none;
+  }
+
+  .focus-panel-button:active {
+    transform: none;
+  }
+}
