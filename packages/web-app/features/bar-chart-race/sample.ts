@@ -103,6 +103,7 @@ export const barChartRaceSampleInput: BarChartRaceInput = {
   subtitle: "July 2026",
   timeAxis: "day",
   unit: "downloads",
+  summary: "Foodly overtook PhotoPro late in the month after three straight weeks of gains, while ChatFlow held second place throughout.",
   topN: 6,
   theme: "dark",
   highlightLabel: "PhotoPro",

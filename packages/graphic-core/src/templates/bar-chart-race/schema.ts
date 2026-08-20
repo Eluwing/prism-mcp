@@ -38,6 +38,7 @@ export const BarChartRaceInputSchema = z
     subtitle: trimmedOptionalString(120),
     timeAxis: trimmedString(32),
     unit: trimmedOptionalString(16),
+    summary: trimmedOptionalString(280),
     topN: z.number().int().min(1).max(20).default(10),
     theme: z.enum(["default", "dark"]).default("default"),
     highlightLabel: trimmedOptionalString(40),
