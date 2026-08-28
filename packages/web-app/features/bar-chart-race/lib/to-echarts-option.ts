@@ -2,6 +2,7 @@ import type { EChartsOption } from "echarts";
 
 import { resolveBarRankStyle } from "./bar-rank-style";
 import { resolveFrameRanks } from "./rank-moves";
+import { MIN_FRAME_DURATION_MS } from "../../../../graphic-core/src";
 import type { FocusPanelPalette } from "../../../shared/lib/focus-panel-palette";
 import type {
   BarChartRaceFrame,
@@ -186,7 +187,9 @@ export const toBarChartRaceFrameOption = (
       inverse: true,
       max: rowCount - 1,
       animationDuration: 0,
-      animationDurationUpdate: 300,
+      /* The rank reorder animation defines the shortest readable frame duration, so it
+       * reads the same constant the pacing clamp floors on. */
+      animationDurationUpdate: MIN_FRAME_DURATION_MS,
       axisLabel: {
         align: "right",
         width: labelColumnPx,

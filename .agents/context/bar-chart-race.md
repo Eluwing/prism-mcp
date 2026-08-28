@@ -55,6 +55,15 @@ Two things are deliberate rather than unfinished:
 - `renderVersion` keys the panel, so it must count renders requested, not notifications
   received. `toolinput` and `toolresult` both carry the same payload for one call; only
   a changed payload may bump it, or the panel remounts and loses playback state.
+- Frame count is the caller's decision, so frame duration must not be a constant or a
+  playthrough lasts anywhere from seconds to minutes. The panel derives the base from a
+  target playthrough (90s by default, or the caller's `durationSeconds`) and clamps it.
+  `resolvePlaybackPacing` lives in graphic-core because the server reports the applied
+  pacing and the renderer plays it — they must not compute it separately. The renderer's
+  rank reorder animation reads `MIN_FRAME_DURATION_MS`, the same constant the clamp floors
+  on, since that duration is what makes the floor the floor.
+- `content` carries a prose summary first and the serialized payload second. Do not drop
+  the JSON block: hosts that omit `structuredContent` parse it.
 - Playback speed is a divisor on `playbackMs`, not a second timer. Keep `playbackMs`
   as the untouched base (multiplying into it loses the original on the way back to
   `1×`), and leave the 30fps redraw throttle fixed at every speed. See

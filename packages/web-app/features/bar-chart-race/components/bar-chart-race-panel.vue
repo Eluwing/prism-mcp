@@ -13,6 +13,7 @@ import { resolveBarChartRaceFrame } from "../lib/to-echarts-option";
 import FocusPanelShell from "../../../shared/components/ui/focus-panel-shell.vue";
 import type { PlaybackSpeed } from "../lib/playback-speed";
 import type { RankMoveDirection } from "../lib/rank-moves";
+import { resolvePlaybackPacing } from "../../../../graphic-core/src";
 import type { BarChartRaceFrame, BarChartRaceInput } from "../../../../graphic-core/src";
 
 const props = withDefaults(
@@ -46,6 +47,16 @@ const speedMultiplier = ref<PlaybackSpeed>(DEFAULT_PLAYBACK_SPEED);
 
 const frameCount = computed(() => props.input.frames.length);
 const isSeekable = computed(() => frameCount.value > 1);
+
+/* Pacing is a template display decision, so the panel derives it and the renderer
+ * stays a player: `playbackMs` keeps one meaning, the base duration of a frame. */
+const basePlaybackMs = computed(
+  () =>
+    resolvePlaybackPacing({
+      frameCount: frameCount.value,
+      durationSeconds: props.input.durationSeconds
+    }).frameDurationMs
+);
 const eyebrow = "Bar chart race";
 
 const subtitle = computed(() =>
@@ -229,6 +240,7 @@ watch(
           ref="renderer"
           :input="input"
           :autoplay="autoplay"
+          :playback-ms="basePlaybackMs"
           :speed-multiplier="speedMultiplier"
           :compact="isCompact"
           @frame-change="handleFrameChange"

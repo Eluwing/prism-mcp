@@ -7,6 +7,7 @@ import {
   rebaseTransitionStart,
   resolveEffectivePlaybackMs
 } from "./playback-speed";
+import { resolvePlaybackPacing } from "../../../../graphic-core/src";
 
 const BASE_PLAYBACK_MS = 3000;
 
@@ -90,5 +91,23 @@ describe("rebaseTransitionStart", () => {
         nextDurationMs: 1500
       })
     ).toBe(120);
+  });
+});
+
+describe("composition with the shared pacing base", () => {
+  it("divides the base that graphic-core derived, not a local constant", () => {
+    const { frameDurationMs } = resolvePlaybackPacing({ frameCount: 31 });
+
+    expect(frameDurationMs).toBe(BASE_PLAYBACK_MS);
+    expect(resolveEffectivePlaybackMs(frameDurationMs, 2)).toBe(1500);
+    expect(resolveEffectivePlaybackMs(frameDurationMs, 0.5)).toBe(6000);
+  });
+
+  it("keeps scaling a base that the clamp already moved", () => {
+    // 240 frames floor at 300ms, and the viewer multiplier applies on top of that.
+    const { frameDurationMs } = resolvePlaybackPacing({ frameCount: 240, durationSeconds: 5 });
+
+    expect(frameDurationMs).toBe(300);
+    expect(resolveEffectivePlaybackMs(frameDurationMs, 2)).toBe(150);
   });
 });

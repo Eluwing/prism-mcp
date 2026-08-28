@@ -39,6 +39,19 @@ export const BarChartRaceInputSchema = z
     timeAxis: trimmedString(32),
     unit: trimmedOptionalString(16),
     summary: trimmedOptionalString(280),
+    durationSeconds: z
+      .number()
+      .int()
+      .min(5)
+      .max(600)
+      .optional()
+      .describe(
+        "How long one playthrough should take, in seconds. Omit to let the renderer " +
+          "pace the race automatically. Set it when the data needs a different tempo: " +
+          "a dense series that deserves a slower read, or a short series to finish " +
+          "quickly. The renderer divides this across the frames and clamps the result, " +
+          "so very short or very long requests may be adjusted."
+      ),
     topN: z.number().int().min(1).max(20).default(10),
     theme: z.enum(["default", "dark"]).default("default"),
     highlightLabel: trimmedOptionalString(40),

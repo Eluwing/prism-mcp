@@ -1,6 +1,9 @@
 /**
- * Playback speed is a divisor on the base frame duration, never a second timer.
- * `playbackMs` stays the base so returning to `1` restores the original pacing.
+ * Viewer-facing playback speed. A divisor on the base frame duration, never a second
+ * timer: the base stays untouched so returning to `1` restores the original pacing.
+ *
+ * The base itself comes from `resolvePlaybackPacing` in graphic-core, which both the
+ * MCP server and this renderer share.
  */
 export const PLAYBACK_SPEEDS = [0.5, 1, 2] as const;
 

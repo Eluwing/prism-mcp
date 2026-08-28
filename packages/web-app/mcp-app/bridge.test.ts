@@ -24,20 +24,30 @@ const toolInputParams = (input: BarChartRaceInput) => ({
   arguments: { template: "bar_chart_race", data: input, output: "webpage" }
 });
 
+const buildResult = (input: BarChartRaceInput) => ({
+  type: "graphic_render",
+  status: "ready",
+  template: "bar_chart_race",
+  output: "webpage",
+  title: input.title,
+  theme: input.theme,
+  uiResourceUri: "ui://prism/bar-chart-race",
+  data: input,
+  pacing: {
+    playthroughMs: 3000,
+    frameDurationMs: 3000
+  }
+});
+
+/* Mirrors what the server sends: a prose block, then the serialized payload. */
 const toolResult = (input: BarChartRaceInput) => {
-  const result = {
-    type: "graphic_render",
-    status: "ready",
-    template: "bar_chart_race",
-    output: "webpage",
-    title: input.title,
-    theme: input.theme,
-    uiResourceUri: "ui://prism/bar-chart-race",
-    data: input
-  };
+  const result = buildResult(input);
 
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(result) }],
+    content: [
+      { type: "text" as const, text: `Rendered "${input.title}" as a bar chart race.` },
+      { type: "text" as const, text: JSON.stringify(result) }
+    ],
     structuredContent: result
   };
 };
@@ -128,5 +138,34 @@ describe("bridge cancellation", () => {
     expect(bridgeState.input).toBeNull();
     expect(bridgeState.phase).toBe("cancelled");
     expect(bridgeState.notice?.title).toBe("Render cancelled");
+  });
+});
+
+describe("bridge text fallback", () => {
+  beforeEach(() => {
+    beginHostConnection();
+  });
+
+  it("recovers the payload from the JSON block when structuredContent is missing", () => {
+    const input = buildInput("Text only host");
+    const { content } = toolResult(input);
+    const before = bridgeState.renderVersion;
+
+    // A host that drops structuredContent from UI notifications: the leading prose block
+    // must not stop the parser from reaching the JSON one behind it.
+    receiveToolResult({ content });
+
+    expect(bridgeState.renderVersion - before).toBe(1);
+    expect(bridgeState.phase).toBe("ready");
+    expect(bridgeState.input?.title).toBe("Text only host");
+  });
+
+  it("errors rather than rendering when the JSON block is absent", () => {
+    receiveToolResult({
+      content: [{ type: "text" as const, text: "Rendered something, but no payload." }]
+    });
+
+    expect(bridgeState.input).toBeNull();
+    expect(bridgeState.error?.code).toBe("TOOL_RESULT_INVALID");
   });
 });

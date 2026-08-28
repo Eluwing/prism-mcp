@@ -41,6 +41,9 @@ Display rules:
 
 | Template | Field | Limit |
 | --- | --- | --- |
+| `bar_chart_race` | `summary` | max 280 characters |
+| `bar_chart_race` | `durationSeconds` | optional integer, 5 to 600 seconds |
+| `bar_chart_race` | `frames` | 1 to 240 items |
 | `kpi_card` | `title` | max 60 characters |
 | `kpi_card` | `subtitle` | max 100 characters |
 | `kpi_card` | `value` string | max 40 characters |

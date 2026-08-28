@@ -120,6 +120,7 @@ Suggested logical fields:
 - `topN`
 - `unit`
 - `summary`
+- `durationSeconds`
 - `highlightLabel`
 - `theme`
 
@@ -128,6 +129,34 @@ and `executive_summary_dashboard` summary limits in
 `docs/project-core/specs/templates.md`. It carries one plain-language reading of the
 race and renders as a callout below the bars. Omitting it drops the callout; the rank
 sidebar still reports movement.
+
+`durationSeconds` is optional and bounded to 5-600 seconds. It asks for how long one
+playthrough should take; the renderer divides it across `frames.length - 1` transitions
+and clamps the resulting frame duration, so it is a request rather than a command. Omit
+it and the renderer paces a playthrough at 90 seconds regardless of frame count.
+
+Frame duration is clamped to 300-6000ms. The floor is the rank reorder animation, below
+which bars teleport instead of moving; the ceiling stops a two-frame series from becoming
+one 90 second crawl. Both bound the derived base only — the viewer's own speed control is
+applied afterwards and may exceed them. When a requested duration cannot be honoured the
+applied tempo is reported back on the result.
+
+The render result carries a `pacing` object beside `data`:
+
+```json
+"pacing": { "requestedSeconds": 5, "playthroughMs": 71700, "frameDurationMs": 300 }
+```
+
+`data.durationSeconds` stays what the caller asked for and `pacing` is what will play, so
+the two can differ and a caller can see that it was adjusted. `requestedSeconds` is
+omitted when the caller did not ask. Values are rounded to whole milliseconds.
+
+Every successful result also leads with a human-readable summary in `content`, ahead of
+the serialized JSON block, naming the applied tempo and — when a request was clamped —
+what to change. Frame count is the caller's only lever over a clamped duration, so the
+summary says so explicitly. The serialized JSON stays behind it for hosts that omit
+`structuredContent`; the MCP App tries every text item, so the prose block does not
+disturb that fallback.
 
 `theme` is still accepted and echoed back in the render result, but the renderer draws
 one shell for both values: the Focus Panel is a dark surface, and no light shell has been

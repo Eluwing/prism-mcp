@@ -6,6 +6,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
   BarChartRaceRenderRequestSchema,
   BarChartRaceRenderResultSchema,
+  resolvePlaybackPacing,
   type BarChartRaceInput,
   type BarChartRaceRenderResult
 } from "../../graphic-core/src";
@@ -190,6 +191,32 @@ export const failHostConnection = (error: unknown): void => {
   });
 };
 
+/* A requested duration cannot always be honoured: the frame count decides how short or
+ * long a playthrough can get. Say so in the diagnostics rather than silently
+ * substituting a different tempo. */
+const reportPacing = (input: BarChartRaceInput): void => {
+  const { playthroughMs, requestedPlaythroughMs } = resolvePlaybackPacing({
+    frameCount: input.frames.length,
+    durationSeconds: input.durationSeconds
+  });
+  const appliedSeconds = Math.round(playthroughMs / 1000);
+
+  if (requestedPlaythroughMs === null) {
+    addDiagnostic("graphic.pacing", "info", `Paced the playthrough at ${appliedSeconds}s.`);
+    return;
+  }
+
+  const requestedSeconds = Math.round(requestedPlaythroughMs / 1000);
+
+  addDiagnostic(
+    "graphic.pacing",
+    "info",
+    requestedSeconds === appliedSeconds
+      ? `Honoured the requested ${requestedSeconds}s playthrough.`
+      : `Requested ${requestedSeconds}s, adjusted to ${appliedSeconds}s for ${input.frames.length} frames.`
+  );
+};
+
 /* Compares against what is on screen rather than a cached signature: when `input` is
  * null nothing can match, so an error or a reconnect cannot leave a stale guard that
  * suppresses the next render. */
@@ -226,6 +253,7 @@ const displayInput = (input: BarChartRaceInput, source: RenderSource): void => {
     "success",
     `Accepted ${input.frames.length} chart frames from ${source}.`
   );
+  reportPacing(input);
 };
 
 export const receiveToolInput = (params: McpUiToolInputNotification["params"]): void => {
